@@ -46,6 +46,8 @@ class Config(BaseModel):
     timeout: int = 1
     butler_repo: str
     topics: dict[str, _TopicModel] = Field(min_length=1)
+    status_topic: str | None = None
+    status_client_id: str = "status_client_id"
 
     @classmethod
     def load(cls, config_file: str) -> "Config":

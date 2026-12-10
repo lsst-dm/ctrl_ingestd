@@ -29,6 +29,7 @@ from lsst.ctrl.ingestd.config import Config
 from lsst.ctrl.ingestd.entries.entryFactory import EntryFactory
 from lsst.ctrl.ingestd.mapper import Mapper
 from lsst.ctrl.ingestd.message import Message
+from lsst.ctrl.ingestd.notifier import Notifier
 from lsst.ctrl.ingestd.rseButler import RseButler
 from lsst.daf.butler import Butler
 from lsst.pipe.base import Instrument
@@ -63,7 +64,8 @@ class RetriesTestCase(lsst.utils.tests.TestCase):
 
         Butler.makeRepo(self.repo_dir)
 
-        rse_butler = RseButler(self.repo_dir)
+        notifier = Notifier(None)
+        rse_butler = RseButler(self.repo_dir, notifier)
         instr = Instrument.from_string("lsst.obs.lsst.LsstComCam")
 
         instr.register(rse_butler.butler.registry)

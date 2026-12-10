@@ -23,8 +23,8 @@ import json
 import logging
 
 LOGGER = logging.getLogger(__name__)
-RSE_KEY = "dst-rse"
-URL_KEY = "dst-url"
+DST_RSE = "dst-rse"
+DST_URL = "dst-url"
 RUBIN_BUTLER = "rubin_butler"
 RUBIN_SIDECAR = "rubin_sidecar"
 SCOPE = "scope"
@@ -47,14 +47,14 @@ class Message:
 
     def get_dst_rse(self) -> str:
         """Getter to retrieve the destination RSE"""
-        return self.payload.get(RSE_KEY, None)
+        return self.payload.get(DST_RSE, None)
 
     def get_dst_url(self) -> str:
         """Getter to retrieve the destination URL"""
-        return self.payload.get(URL_KEY, None)
+        return self.payload.get(DST_URL, None)
 
     def set_dst_url(self, s: str):
-        self.payload[URL_KEY] = s
+        self.payload[DST_URL] = s
 
     def get_rubin_butler(self) -> int:
         """Getter to retrieve the flag indicating this is a Butler file"""
