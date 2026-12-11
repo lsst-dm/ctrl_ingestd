@@ -31,6 +31,8 @@ topics:
     XRD2-test:
         rucio_prefix: root://xrd2:1095//rucio
         fs_prefix: file:///rucio/disks/xrd2/rucio
+
+status_topic: ingestd-status
 ```
 
 ## Explanation of YAML configuration file:
@@ -63,6 +65,8 @@ In this example, The ingestd daemon listens to the topics "XRD1-test" and "XRD2-
 
 Note that by default, if `fs_prefix` does not exist in the YAML file, the default value will be set to empty string: ""
 
+OPTIONAL: `status_topic`
+Kafka messages about the status of the ingest will be set to `status_topic`, if it is specified. It is recommended to set the topic you're reading from on the Kafka broker to a short window (see `Notifications` section below)
 
 Changes since version 1.10:
 
@@ -74,3 +78,33 @@ The `butler` section and `repo` subsection has been replaced by `butler_repo`.
 
 rucio_prefix and fs_prefix will now automatically append a "/" to the end of the string name if it does not exist.
 The only exception to this is if `fs_prefix` is set to empty string: ""
+
+Notifications
+-------------
+Notifications are sent to topic `status_topic` if it is specified.  Since messages can accumulate on that topic, and a consumer will not always be listening, it's recommended to give that `status_topic` a short window, after which the messages will expire.
+
+The following command will set a single topic, `ingest-status` to have a short expiration window:
+
+```
+kafka-configs.sh --bootstrap-server localhost:9092 --alter \
+  --entity-type topics --entity-name ingest-status \
+  --add-config retention.ms=60000,segment.ms=60000
+```
+
+The broker checks about every 5 minutes by default, so messages can live between 60 seconds, and 7 minutes.
+
+status_consumer
+---------------
+A sample command to receive status messages and print their contents is part of the `ctrl_ingestd` package.  You can use it to subscribe to a topic, and print messages from it.
+
+```
+$ status_consumer --help
+Usage: status_consumer [OPTIONS]
+
+  Print JSON messages from a Kafka topic.
+
+Options:
+  -b, --broker TEXT  Kafka bootstrap server.  [default: kafka:9092]
+  -t, --topic TEXT   Topic to consume.  [default: ingestd-status]
+  --help             Show this message and exit.
+```

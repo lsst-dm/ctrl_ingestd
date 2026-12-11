@@ -28,6 +28,7 @@ from lsst.ctrl.ingestd.config import Config
 from lsst.ctrl.ingestd.entries.entryFactory import EntryFactory
 from lsst.ctrl.ingestd.mapper import Mapper
 from lsst.ctrl.ingestd.message import Message
+from lsst.ctrl.ingestd.notifier import Notifier
 from lsst.ctrl.ingestd.rseButler import RseButler
 
 LOGGER = logging.getLogger(__name__)
@@ -57,7 +58,7 @@ class IngestD:
 
         self.mapper = Mapper(topic_dict)
 
-        conf = {
+        consumer_config = {
             "bootstrap.servers": brokers,
             "client.id": client_id,
             "group.id": group_id,
@@ -65,10 +66,12 @@ class IngestD:
             "enable.auto.commit": True,
         }
 
-        self.consumer = Consumer(conf)
+        self.consumer = Consumer(consumer_config)
         self.consumer.subscribe(topics)
 
-        self.rse_butler = RseButler(config.butler_repo)
+        self.notifier = Notifier(config)
+
+        self.rse_butler = RseButler(config.butler_repo, self.notifier)
         self.entry_factory = EntryFactory(self.rse_butler, self.mapper)
 
         LOGGER.info("brokers = %s", config.brokers_as_string)
@@ -78,6 +81,7 @@ class IngestD:
         LOGGER.info("timeout = %d", config.timeout)
         LOGGER.info("butler_repo= %s", config.butler_repo)
         LOGGER.info("topics = %s", ",".join(config.topics.keys()))
+        LOGGER.info("status_topic = %s", config.status_topic)
 
     def run(self):
         """continually process messages"""

@@ -29,6 +29,7 @@ from lsst.ctrl.ingestd.config import Config
 from lsst.ctrl.ingestd.entries.entryFactory import EntryFactory
 from lsst.ctrl.ingestd.mapper import Mapper
 from lsst.ctrl.ingestd.message import Message
+from lsst.ctrl.ingestd.notifier import Notifier
 from lsst.ctrl.ingestd.rseButler import RseButler
 from lsst.daf.butler import Butler
 
@@ -81,7 +82,8 @@ class RseButlerTestCase(lsst.utils.tests.TestCase):
 
         Butler.makeRepo(self.repo_dir)
 
-        butler = RseButler(self.repo_dir, "lsst.obs.subaru.HyperSuprimeCam")
+        notifier = Notifier(None)
+        butler = RseButler(self.repo_dir, notifier, "lsst.obs.subaru.HyperSuprimeCam")
 
         butler.butler.import_(filename=prep_file)
 
@@ -113,7 +115,8 @@ class RseButlerTestCase(lsst.utils.tests.TestCase):
 
         Butler.makeRepo(self.repo_dir)
 
-        butler = RseButler(self.repo_dir, "lsst.obs.lsst.Latiss")
+        notifier = Notifier(None)
+        butler = RseButler(self.repo_dir, notifier, "lsst.obs.lsst.Latiss")
 
         config_file = os.path.join(self.test_dir, "etc", "ingestd.yml")
         config = Config.load(config_file)
@@ -145,7 +148,8 @@ class RseButlerTestCase(lsst.utils.tests.TestCase):
 
         Butler.makeRepo(self.repo_dir)
 
-        butler = RseButler(self.repo_dir, "lsst.obs.lsst.Latiss")
+        notifier = Notifier(None)
+        butler = RseButler(self.repo_dir, notifier, "lsst.obs.lsst.Latiss")
 
         config_file = os.path.join(self.test_dir, "etc", "ingestd.yml")
         config = Config.load(config_file)
@@ -179,7 +183,8 @@ class RseButlerTestCase(lsst.utils.tests.TestCase):
 
         Butler.makeRepo(self.repo_dir)
 
-        butler = RseButler(self.repo_dir, "lsst.obs.subaru.HyperSuprimeCam")
+        notifier = Notifier(None)
+        butler = RseButler(self.repo_dir, notifier, "lsst.obs.subaru.HyperSuprimeCam")
 
         butler.butler.import_(filename=prep_file)
 

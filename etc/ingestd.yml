@@ -19,3 +19,5 @@ topics:
     XRD4-test:
         rucio_prefix: root://xrd4:1097//rucio
         fs_prefix: file:///rucio/disks/xrd4/rucio
+
+status_topic: ingestd-status

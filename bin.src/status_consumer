@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+# This file is part of ctrl_ingestd
+#
+# Developed for the LSST Data Management System.
+# This product includes software developed by the LSST Project
+# (https://www.lsst.org).
+# See the COPYRIGHT file at the top-level directory of this distribution
+# for details of code ownership.
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""Consume JSON messages from a Kafka topic and print each one as a dictionary."""
+
+import json
+import sys
+
+import click
+from confluent_kafka import Consumer, KafkaError, KafkaException
+
+GROUP_ID = "status-consumer"
+
+
+@click.command()
+@click.option("-b", "--broker", default="kafka:9092", show_default=True,
+              help="Kafka bootstrap server.")
+@click.option("-t", "--topic", default="ingestd-status", show_default=True,
+              help="Topic to consume.")
+def main(broker, topic):
+    """Print JSON messages from a Kafka topic."""
+    consumer = Consumer({
+        "bootstrap.servers": broker,
+        "group.id": GROUP_ID,
+        "auto.offset.reset": "latest",  # only messages sent after connecting
+        "enable.auto.commit": False,    # don't resume from an old position
+    })
+    consumer.subscribe([topic])
+    print(f"Listening on {topic} at {broker} (Ctrl+C to stop)")
+
+    try:
+        while True:
+            msg = consumer.poll(1.0)
+            if msg is None:
+                continue
+            if msg.error():
+                if msg.error().code() == KafkaError._PARTITION_EOF:
+                    continue
+                raise KafkaException(msg.error())
+
+            raw = msg.value()
+            if raw is None:
+                continue
+            try:
+                data = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as e:
+                print(f"Skipping non-JSON message at offset {msg.offset()}: {e}",
+                      file=sys.stderr)
+                continue
+
+            print(data)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        consumer.close()
+
+
+if __name__ == "__main__":
+    main()

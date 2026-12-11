@@ -22,6 +22,7 @@
 import logging
 
 from lsst.ctrl.ingestd.entries.dataType import DataType
+from lsst.ctrl.ingestd.notifier import Notifier
 from lsst.daf.butler import Butler, FileDataset
 from lsst.obs.base.ingest import RawIngestConfig, RawIngestTask
 from lsst.pipe.base import Instrument
@@ -38,8 +39,9 @@ class RseButler:
         Butler repo location
     """
 
-    def __init__(self, repo: str, instrument: str = None):
+    def __init__(self, repo: str, notifier: Notifier, instrument: str = None):
         self.butler = Butler(repo, writeable=True)
+        self.notifier = notifier
         cfg = RawIngestConfig()
         cfg.transfer = "direct"
         if instrument:
@@ -108,8 +110,10 @@ class RseButler:
                 LOGGER.info("importing dimension file %s", dim_file)
                 self.butler.import_(filename=dim_file)
                 LOGGER.info("imported %s", dim_file)
+                self.notifier.ingest_status(status=Notifier.SUCCESS, path=dim_file)
             except Exception as e:
                 LOGGER.info(e)
+                self.notifier.ingest_status(status=Notifier.IMPORT_FAILED, path=dim_file, error=e)
 
     def _ingest_zip(self, entries: list):
         zip_files = [e.get_data() for e in entries]
@@ -117,8 +121,10 @@ class RseButler:
             try:
                 self.butler.ingest_zip(zip_file)
                 LOGGER.info("ingested %s", zip_file)
+                self.notifier.ingest_status(status=Notifier.SUCCESS, path=zip_file)
             except Exception as e:
                 LOGGER.info(e)
+                self.notifier.ingest_status(status=Notifier.INGEST_FAILED, path=zip_file, error=e)
 
     def _ingest_raw(self, entries: list):
         files = [e.file_to_ingest for e in entries]
@@ -153,6 +159,7 @@ class RseButler:
                 LOGGER.debug("ingest succeeded")
                 for dataset in datasets:
                     LOGGER.info("ingested: %s", dataset.path)
+                    self.notifier.ingest_status(status=Notifier.SUCCESS, path=dataset.path)
                 completed = True
             except Exception as e:
                 if retry_as_raw:
@@ -214,6 +221,7 @@ class RseButler:
             try:
                 self.butler.ingest(*datasets, transfer=transfer)
                 LOGGER.info("ingested: %s", dataset.path)
+                self.notifier.ingest_status(status=Notifier.SUCCESS, path=dataset.path)
                 return
             except Exception as e:
                 if retry_as_raw:
@@ -222,6 +230,7 @@ class RseButler:
                 else:
                     LOGGER.warning(e)
             if not still_attempting:
+                self.notifier.ingest_status(status=Notifier.INGEST_FAILURE, path=dataset.path)
                 raise RuntimeError(f"couldn't ingest {dataset.path}")
 
     def on_success(self, datasets):
@@ -235,6 +244,7 @@ class RseButler:
         """
         for dataset in datasets:
             LOGGER.info("file %s successfully ingested", dataset.path)
+            self.notifier.ingest_status(status=Notifier.SUCCESS, path=dataset.path)
 
     def on_ingest_failure(self, exposures, exc):
         """Callback used on ingest failure. Used to transmit
@@ -252,6 +262,7 @@ class RseButler:
             filename = f.filename
             cause = self.extract_cause(exc)
             LOGGER.info(f"{filename}: ingest failure: {cause}")
+            self.notifier.ingest_status(status=Notifier.INGEST_FAILURE, path=filename, error=f"{cause}")
 
     def on_metadata_failure(self, filename, exc):
         """Callback used on metadata extraction failure. Used to transmit
@@ -266,6 +277,7 @@ class RseButler:
         """
         cause = self.extract_cause(exc)
         LOGGER.info(f"{filename}: metadata failure: {cause}")
+        self.notifier.ingest_status(status=Notifier.METADATA_FAILURE, path=filename, error=f"{cause}")
 
     def extract_cause(self, e):
         """extract the cause of an exception
